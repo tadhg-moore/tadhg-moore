@@ -20,7 +20,7 @@ organizations:
     url: https://profiles.waikato.ac.nz/t.moore
 
 # Short bio (displayed in user profile at end of posts)
-bio: My research interests include environmental data analysis, lake modelling and water education.
+bio: My research interests include environmental data analysis, ecological forecasting and water education.
 
 # Interests to show in About widget
 interests:
