@@ -27,7 +27,31 @@ feature:
   - description: ""
     icon: github
     icon_pack: fab
-    name: GitHub
+    name: Git/GitHub
+  - description: ""
+    icon: chart-line
+    icon_pack: fas
+    name: Ecological Forecasting
+  - description: ""
+    icon: water
+    icon_pack: fas
+    name: Hydrodynamic Modelling
+  - description: ""
+    icon: sliders-h
+    icon_pack: fas
+    name: Model Calibration
+  - description: ""
+    icon: database
+    icon_pack: fas
+    name: Database
+  - description: ""
+    icon: cloud
+    icon_pack: fas
+    name: Cloud Computing
+  - description: ""
+    icon: robot
+    icon_pack: fas
+    name: AI Use
 # Uncomment to use emoji icons.
 #- icon: ":smile:"
 #  icon_pack: "emoji"
