@@ -1,0 +1,231 @@
+{{- define "main" -}}
+
+{{ $author := site.GetPage "authors/tadhg-moore" }}
+{{ $exp := site.GetPage "home/experience" }}
+{{ $skillsPage := site.GetPage "home/skills" }}
+
+{{ $pubs := where site.Pages "Section" "in" (slice "publication") }}
+{{ $pubs = where $pubs "Kind" "page" }}
+
+{{/* Dedupe: drop a preprint if a published journal article with the same title also exists. */}}
+{{ $publishedTitles := slice }}
+{{ range (where $pubs "Params.publication_types" "intersect" (slice "2")) }}
+  {{ $publishedTitles = $publishedTitles | append .Title }}
+{{ end }}
+{{ $pubsDedup := slice }}
+{{ range $pubs }}
+  {{ $isDupPreprint := and (in .Params.publication_types "3") (in $publishedTitles .Title) }}
+  {{ if not $isDupPreprint }}
+    {{ $pubsDedup = $pubsDedup | append . }}
+  {{ end }}
+{{ end }}
+{{ $pubs = sort $pubsDedup "Date" "desc" }}
+
+{{ $projects := where site.Pages "Section" "in" (slice "project") }}
+{{ $projects = where $projects "Kind" "page" }}
+{{ $projects = sort $projects "Date" "desc" }}
+
+{{ $software := where site.Pages "Section" "in" (slice "software") }}
+{{ $software = where $software "Kind" "page" }}
+{{ $software = sort $software "Date" "desc" }}
+
+{{ $pubTypeLabels := dict "0" "Other" "1" "Conference Papers" "2" "Journal Articles" "3" "Preprints" "4" "Reports" "5" "Books" "6" "Book Sections" "7" "Theses" "8" "Patents" }}
+{{ $pubTypeOrder := slice "2" "3" "1" "4" "7" "5" "6" "0" "8" }}
+
+<style>
+  .cv-page { max-width: 1100px; margin: 0 auto; padding: 2rem 1rem 4rem; }
+  .cv-layout { display: flex; gap: 2.5rem; }
+  .cv-sidebar { flex: 0 0 190px; }
+  .cv-sidebar nav { position: sticky; top: 90px; max-height: calc(100vh - 110px); overflow-y: auto; }
+  .cv-sidebar ul { list-style: none; padding: 0; margin: 0; border-left: 2px solid currentColor; }
+  .cv-sidebar li { margin: 0; }
+  .cv-sidebar a { display: block; padding: 0.35rem 0 0.35rem 0.9rem; font-size: 0.9rem; opacity: 0.75; text-decoration: none; }
+  .cv-sidebar a:hover { opacity: 1; text-decoration: underline; }
+  .cv-main { flex: 1; min-width: 0; }
+  @media (max-width: 768px) {
+    .cv-layout { flex-direction: column; }
+    .cv-sidebar { flex-basis: auto; width: 100%; }
+    .cv-sidebar nav { position: static; }
+    .cv-sidebar ul { border-left: none; display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; }
+    .cv-sidebar a { padding: 0.15rem 0; }
+  }
+  .cv-header { text-align: center; margin-bottom: 2rem; }
+  .cv-header h1 { margin-bottom: 0.1rem; }
+  .cv-role { font-size: 1.1rem; color: var(--text-muted, #666); margin-bottom: 0.5rem; }
+  .cv-orgs { font-size: 0.95rem; margin-bottom: 0.5rem; }
+  .cv-links a { margin: 0 0.4rem; }
+  .cv-section { margin-top: 2rem; }
+  .cv-section h2 { border-bottom: 2px solid currentColor; padding-bottom: 0.25rem; margin-bottom: 1rem; font-size: 1.3rem; }
+  .cv-section h3 { font-size: 1.3rem; }
+  .cv-item { margin-bottom: 1.1rem; }
+  .cv-item-title { font-weight: 600; }
+  .cv-item-meta { font-size: 0.9rem; color: var(--text-muted, #666); }
+  .cv-item-desc { font-size: 0.95rem; margin-top: 0.25rem; }
+  .cv-tag-list span { display: inline-block; border: 1px solid currentColor; border-radius: 1rem; padding: 0.1rem 0.7rem; margin: 0.15rem; font-size: 0.85rem; }
+  .cv-pub-group { margin-bottom: 1.2rem; }
+  .cv-pub-group h3 { font-size: 1.05rem; margin-bottom: 0.5rem; }
+  .cv-pub-item { font-size: 0.92rem; margin-bottom: 0.5rem; }
+  .cv-print-btn { display: block; text-align: center; margin-bottom: 1.5rem; }
+  @media print {
+    .page-header, .page-footer, .cv-print-btn, .cv-sidebar { display: none !important; }
+    .cv-page { max-width: 100%; padding: 0; }
+    .cv-layout { display: block; }
+    a { color: inherit !important; text-decoration: none !important; }
+  }
+</style>
+
+{{/* Build the sidebar's section list, only including sections that actually have content. */}}
+{{ $navItems := slice }}
+{{ if and $skillsPage $skillsPage.Params.feature }}{{ $navItems = $navItems | append (dict "id" "skills" "label" "Skills") }}{{ end }}
+{{ if $author.Params.education.courses }}{{ $navItems = $navItems | append (dict "id" "education" "label" "Education") }}{{ end }}
+{{ if and $exp $exp.Params.experience }}{{ $navItems = $navItems | append (dict "id" "experience" "label" "Experience") }}{{ end }}
+{{ $navItems = $navItems | append (dict "id" "publications" "label" "Publications") }}
+{{ if $projects }}{{ $navItems = $navItems | append (dict "id" "projects" "label" "Projects") }}{{ end }}
+{{ if $software }}{{ $navItems = $navItems | append (dict "id" "software" "label" "Software") }}{{ end }}
+
+<div class="cv-page">
+
+  <div class="cv-print-btn">
+    <button class="btn btn-outline-primary btn-sm" onclick="window.print()">
+      <i class="fas fa-print" aria-hidden="true"></i> Print / Save as PDF
+    </button>
+  </div>
+
+  <div class="cv-header">
+    <h1>{{ $author.Title }}</h1>
+    {{ with $author.Params.role }}<div class="cv-role">{{ . }}</div>{{ end }}
+    <div class="cv-orgs">
+      {{ range $idx, $org := $author.Params.organizations }}
+        {{ if gt $idx 0 }} &middot; {{ end }}
+        {{ with .url }}<a href="{{ . }}" target="_blank" rel="noopener">{{ $org.name }}</a>{{ else }}{{ $org.name }}{{ end }}
+      {{ end }}
+    </div>
+    <div class="cv-links">
+      {{ range $author.Params.social }}
+        {{ if ne .icon "cv" }}
+        <a href="{{ .link }}" target="_blank" rel="noopener"><i class="{{ .icon_pack }} fa-{{ .icon }}" aria-hidden="true"></i></a>
+        {{ end }}
+      {{ end }}
+    </div>
+  </div>
+
+  <div class="cv-layout">
+    <div class="cv-sidebar">
+      <nav aria-label="CV sections">
+        <ul>
+          {{ range $navItems }}
+          <li><a href="#{{ .id }}">{{ .label }}</a></li>
+          {{ end }}
+        </ul>
+      </nav>
+    </div>
+    <div class="cv-main">
+
+  {{ with $author.Params.bio }}
+  <div class="cv-section">
+    <p>{{ . }}</p>
+  </div>
+  {{ end }}
+
+  {{ with $author.Params.interests }}
+  <div class="cv-section cv-tag-list">
+    {{ range . }}<span>{{ . }}</span>{{ end }}
+  </div>
+  {{ end }}
+
+  {{ with $skillsPage }}
+  {{ with .Params.feature }}
+  <div class="cv-section" id="skills">
+    <h2>Skills</h2>
+    <div class="cv-tag-list">
+      {{ range . }}<span>{{ .name }}</span>{{ end }}
+    </div>
+  </div>
+  {{ end }}
+  {{ end }}
+
+  {{ with $author.Params.education.courses }}
+  <div class="cv-section" id="education">
+    <h2>Education</h2>
+    {{ range . }}
+    <div class="cv-item">
+      <div class="cv-item-title">{{ .course }}</div>
+      <div class="cv-item-meta">{{ .institution }} &middot; {{ .year }}</div>
+    </div>
+    {{ end }}
+  </div>
+  {{ end }}
+
+  {{ with $exp }}
+  {{ with .Params.experience }}
+  <div class="cv-section" id="experience">
+    <h2>Experience</h2>
+    {{ range . }}
+    {{ $e := . }}
+    <div class="cv-item">
+      <div class="cv-item-title">{{ .title | markdownify }}</div>
+      <div class="cv-item-meta">
+        {{ if .company_url }}<a href="{{ .company_url }}" target="_blank" rel="noopener">{{ $e.company }}</a>{{ else }}{{ .company }}{{ end }}
+        &middot;
+        {{ (time .date_start) | time.Format "Jan 2006" }} –
+        {{ if .date_end }}{{ (time .date_end) | time.Format "Jan 2006" }}{{ else }}Present{{ end }}
+        {{ with .location }} &middot; {{ . }}{{ end }}
+      </div>
+      {{ with .description }}<div class="cv-item-desc">{{ . | markdownify }}</div>{{ end }}
+    </div>
+    {{ end }}
+  </div>
+  {{ end }}
+  {{ end }}
+
+  <div class="cv-section" id="publications">
+    <h2>Publications</h2>
+    {{ range $code := $pubTypeOrder }}
+      {{ $group := where $pubs "Params.publication_types" "intersect" (slice $code) }}
+      {{ if $group }}
+      <div class="cv-pub-group">
+        <h3>{{ index $pubTypeLabels $code }}</h3>
+        {{ range $group }}
+        <div class="cv-pub-item">
+          {{ range $i, $a := .Params.authors }}{{ if gt $i 0 }}, {{ end }}{{ $a }}{{ end }}.
+          <a href="{{ .RelPermalink }}">{{ .Title }}</a>.
+          {{ with .Params.publication }}{{ . | markdownify }}{{ end }}
+          ({{ .Date.Format "2006" }}).
+        </div>
+        {{ end }}
+      </div>
+      {{ end }}
+    {{ end }}
+  </div>
+
+  {{ with $projects }}
+  <div class="cv-section" id="projects">
+    <h2>Selected Projects</h2>
+    {{ range . }}
+    <div class="cv-item">
+      <div class="cv-item-title"><a href="{{ .RelPermalink }}">{{ .Title }}</a></div>
+      <div class="cv-item-meta">{{ .Date.Format "2006" }}</div>
+      {{ with .Params.summary }}<div class="cv-item-desc">{{ . }}</div>{{ end }}
+    </div>
+    {{ end }}
+  </div>
+  {{ end }}
+
+  {{ with $software }}
+  <div class="cv-section" id="software">
+    <h2>Software</h2>
+    {{ range . }}
+    <div class="cv-item">
+      <div class="cv-item-title"><a href="{{ .RelPermalink }}">{{ .Title }}</a></div>
+      {{ with .Params.summary }}<div class="cv-item-desc">{{ . }}</div>{{ end }}
+    </div>
+    {{ end }}
+  </div>
+  {{ end }}
+
+    </div>
+  </div>
+
+</div>
+
+{{- end -}}
