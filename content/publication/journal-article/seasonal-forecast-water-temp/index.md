@@ -44,8 +44,9 @@ tags:
 - Lake Modelling
 - Hydrology
 - Water Management
+- Ecological Forecasting
 
-featured: false
+featured: true
 
 links:
 url_pdf: ''

@@ -27,7 +27,7 @@ tags:
 - Model Ensemble
 - FLARE
 
-featured: false
+featured: true
 
 links:
 url_pdf: ''
