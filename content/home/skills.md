@@ -51,7 +51,7 @@ feature:
   - description: ""
     icon: robot
     icon_pack: fas
-    name: AI Use
+    name: Applied AI
 # Uncomment to use emoji icons.
 #- icon: ":smile:"
 #  icon_pack: "emoji"
